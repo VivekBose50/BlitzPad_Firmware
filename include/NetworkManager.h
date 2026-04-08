@@ -22,5 +22,5 @@ public:
     void init();
     void update();
 
-    void syncLeaderboard(const String& name, int score);
+    void syncLeaderboard(const char* name, int score);
 };

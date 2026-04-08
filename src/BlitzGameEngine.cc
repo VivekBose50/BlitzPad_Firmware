@@ -9,8 +9,8 @@ void BlitzGameEngine::update(InputHandler& input)
         switch(m_state)
         {
             case GameState::ENTER_ID:
-            m_playerIdValue.clear();
-            m_playerName.clear();
+            m_playerId[0] = '\0' ;
+            m_playerName[0] = '\0' ;
             m_soundEvent = SoundEvent::ENTER_CODE;
             break;
 
@@ -63,44 +63,64 @@ void BlitzGameEngine::handleId(InputHandler& input)
     //Display handliing
     if(input.isNewPlayerPressed())    // N pressed for new random playerId
     {
-        //generate new playerID and store as m_playerIdValue
+        m_playerIdLength = 0;
+        //generate new playerID and store as m_playerId
+        int attempts = 0;
+        bool newPlayerIdAssigned = false;
         do
         {
-            m_playerIdValue = String(random(100,1000));
-        } while (m_tkdPlayerService.checkIfIdExists(m_playerIdValue));
-        
-        m_playerName = m_tkdPlayerService.getPlayerName(m_playerIdValue);
-        if(m_playerName.isEmpty())
+            int id = random(MIN_ID,MAX_ID);                     // Assigned values will be between 100 and 1000 so it wont clash with the taekwondoPlayers list.
+            snprintf(m_playerId,sizeof(m_playerId), "%03d", id);
+            attempts++;
+            if(!m_tkdPlayerService.getPlayerName(m_playerId, m_playerName))
+            {
+                newPlayerIdAssigned = true;
+                break;
+            }
+        } while (attempts < MAX_SET_ID_ATTEMPTS);   // Allowing duplication after these many tries
+        if(!newPlayerIdAssigned)
         {
-            m_playerName = "TKD" + m_playerIdValue;
+            Serial.println("Assigned player id already exists");
         }
+        //Player name will be overwritten even if code is same
+        snprintf(m_playerName, sizeof(m_playerName), "TKD%s", m_playerId);
 
         Serial.println("READY...");
         m_state = GameState::READY;
     }
     else
     {
-        m_playerIdValue += String(input.getPlayerIdDigit());
-        if(isIdComplete())      // if existing Player enters player ID
+        char enteredPlayerIdValue = input.getPlayerIdDigit();
+        if(m_playerIdLength < 3)
         {
-            m_playerName = m_tkdPlayerService.getPlayerName(m_playerIdValue);
-            if(m_playerName.isEmpty())
+            if(enteredPlayerIdValue >= '0' && enteredPlayerIdValue <= '9')
             {
-                m_playerName = "TKD" + m_playerIdValue;
+                m_playerId[m_playerIdLength++]= enteredPlayerIdValue;
+                if(m_playerIdLength == 3)
+                {
+                    m_playerId[m_playerIdLength] = '\0';
+                }
             }
-
+            else if(enteredPlayerIdValue != '\0')
+            {
+                Serial.println("invalid digit input");
+            }
+        }
+        
+        
+        if(m_playerIdLength == 3)      // if existing Player enters player ID
+        {
+            if(!m_tkdPlayerService.getPlayerName(m_playerId, m_playerName))
+            {
+                snprintf(m_playerName, sizeof(m_playerName), "TKD%s", m_playerId);
+            }
             Serial.println("READY...");
             m_state = GameState::READY;
         }
     } 
 }
 
-bool BlitzGameEngine::isIdComplete()
-{
-    return (m_playerIdValue.length() == 3);
-}
-
-String BlitzGameEngine::getPlayerName()
+const char* BlitzGameEngine::getPlayerName()
 {
     return m_playerName;
 }
@@ -128,7 +148,8 @@ void BlitzGameEngine::handleCountdown()
             m_gameStartTime = millis();
             m_score = 0;
             m_missed = 0;
-            m_currentTargetPad = static_cast<Pad>(random(NUM_OF_PADS));
+            m_currentTargetPad = ALL_PADS[random(NUM_OF_PADS)];
+            return;
         }
 
         //Sound handling
@@ -143,24 +164,25 @@ void BlitzGameEngine::handleCountdown()
 
 int BlitzGameEngine::getCountDownValue()
 {
-    unsigned long timeSinceCountdownStart = millis() - m_countdownStartTime / 1000;
+    unsigned long timeSinceCountdownStart = (millis() - m_countdownStartTime) / 1000;
     return (3 - timeSinceCountdownStart);
 }
 
 int BlitzGameEngine::getTimeRemaining()
 {
-    unsigned long timeSinceGameStart = millis() - m_gameStartTime / 1000;
-    return (GAME_DURATION - timeSinceGameStart);
+    unsigned long timeSinceGameStart = (millis() - m_gameStartTime) / 1000;
+    int remainingTime = GAME_DURATION - timeSinceGameStart;
+    return ((remainingTime < 0) ? 0 : remainingTime);
 }
 
 void BlitzGameEngine::handlePlaying(InputHandler& input)
 {
-    if(getTimeRemaining() < 0)
+    if(getTimeRemaining() == 0)
     {
         Serial.println("GAME_OVER...");
         m_state = GameState::GAME_OVER;
         m_scoreUploadNeeded = true;
-        if(m_score > 50)
+        if(m_score > HIGH_SCORE_THRESHOLD)
         {
             m_endReason = GameEndReason::TIME_UP_HIGH_SCORE;
         }
@@ -173,7 +195,7 @@ void BlitzGameEngine::handlePlaying(InputHandler& input)
     else
     {
         // main GamePlay logic:
-        for(auto pad : ALL_PADS)
+        for(const auto& pad : ALL_PADS)
         {
             if(input.isPadHit(pad))
             {
@@ -181,12 +203,12 @@ void BlitzGameEngine::handlePlaying(InputHandler& input)
                 {
                     m_score++;
                     m_missed = 0;
-                    m_currentTargetPad = static_cast<Pad>(random(NUM_OF_PADS));
+                    m_currentTargetPad = ALL_PADS[random(NUM_OF_PADS)];
                 }
                 else
                 {
                     m_missed++;
-                    if(m_missed && m_missed < MAX_MISSES)
+                    if(m_missed < MAX_MISSES)
                     {
                         m_soundEvent = SoundEvent::MISS_LIGHT;
                     }
@@ -211,14 +233,13 @@ void BlitzGameEngine::handleGameOver(InputHandler& input)
     if(input.isResetPressed())
     {
         resetGame();
-        m_state = GameState::ENTER_ID;
     }
     
 }
 
-String BlitzGameEngine::getEnteredIdValue()
+const char* BlitzGameEngine::getEnteredIdValue()
 {
-    return m_playerIdValue;
+    return m_playerId;
 }
 
 int BlitzGameEngine::getMissedValue()
@@ -278,6 +299,43 @@ bool BlitzGameEngine::consumeScoreUploadRequest()
     return false;
 }
 
+void BlitzGameEngine::setGameState(GameState newState)
+{
+    if(m_state != newState)
+    {
+        m_state = newState;
+        Serial.printf(" set new state to %s \n", toString(newState).c_str());
+    }
+}
+
+String BlitzGameEngine::toString(GameState state)
+{
+    String ret{};
+    switch(state)
+    {
+        case GameState::ENTER_ID:
+        ret = "ENTER_ID";
+        break;
+
+        case GameState::READY:
+        ret = "READY";
+        break;
+        
+        case GameState::COUNTDOWN:
+        ret = "COUNTDOWN";
+        break;
+        
+        case GameState::PLAYING:
+        ret = "PLAYING";
+        break;
+        
+        case GameState::GAME_OVER:
+        ret = "GAME_OVER";
+        break;
+    }
+    return ret;
+}
+
 void BlitzGameEngine::resetGame()
 {
     m_score = 0;
@@ -289,7 +347,10 @@ void BlitzGameEngine::resetGame()
     m_gameStartTime = 0;
     m_soundEvent = SoundEvent::NONE;
     m_lastCountdownValue = -1;
-    m_playerIdValue.clear();
-    m_playerName.clear();
+    strcpy(m_playerId, "") ;
+    m_playerIdLength = 0;
+    strcpy(m_playerName, "") ;
+    m_previousState = GameState::NONE;
+    m_scoreUploadNeeded = false;
 }
 

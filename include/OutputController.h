@@ -9,7 +9,7 @@
 
 class OutputController
 {
-    private:
+private:
     int m_lastCountdownValue = -1;
     GameState lastGameState = GameState::NONE;
     Pad m_lastTargetPad{Pad::NONE};
@@ -17,11 +17,11 @@ class OutputController
     unsigned long m_lastSoundStartTime{};
     int m_soundDuration{};
     LiquidCrystal_I2C lcd{0x27,16,2};
-    CRGB FACE_L[NUM_LEDS_PER_STRIP];
-    CRGB TORSO_L[NUM_LEDS_PER_STRIP];
-    CRGB LEFT_L[NUM_LEDS_PER_STRIP];
-    CRGB RIGHT_L[NUM_LEDS_PER_STRIP];
     DFRobotDFPlayerMini myDFPlayer;
+    CRGB FaceLED[NUM_LEDS_PER_STRIP];
+    CRGB TorsoLED[NUM_LEDS_PER_STRIP];
+    CRGB LeftLED[NUM_LEDS_PER_STRIP];
+    CRGB RightLED[NUM_LEDS_PER_STRIP];
 
     void initLCD();
     void initLED();
@@ -44,8 +44,9 @@ class OutputController
     //Sound
     void playSound(SoundEvent sound);
     void updateSoundPlay();
+    bool isHighPrioritySound(SoundEvent sound);
 
-    public:
+public:
     void init();
     void update(BlitzGameEngine& gameEngine);
 };

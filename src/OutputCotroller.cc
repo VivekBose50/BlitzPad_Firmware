@@ -17,10 +17,6 @@ void OutputController::initLED()
 {
     Serial.println();
     Serial.println(F("Initializing LED...."));
-    CRGB FaceLED[NUM_LEDS_PER_STRIP];
-    CRGB TorsoLED[NUM_LEDS_PER_STRIP];
-    CRGB LeftLED[NUM_LEDS_PER_STRIP];
-    CRGB RightLED[NUM_LEDS_PER_STRIP];
     // tell FastLED there's 60 padLED on pin 32 FaceLED
     FastLED.addLeds<NEOPIXEL, 32>(FaceLED, NUM_LEDS_PER_STRIP);
     // tell FastLED there's 60 padLED on pin 33 TorsoLED
@@ -47,11 +43,9 @@ bool OutputController::initSound()
     Serial.println(F("Initializing DFPlayer ... (May take 3~5 seconds)"));
     delay(500);
     Serial1.begin(9600, SERIAL_8N1, /*rx =*/D3, /*tx =*/D2);
-    Serial1.begin(9600, SERIAL_8N1, /*rx =*/D3, /*tx =*/D2);
     delay(1000); // Startup Delay
 
-    const int maxNumOfRetries = 5;
-    for(int i ; i < maxNumOfRetries ; i++)
+    for(int i = 0 ; i < MAX_DFPLAYER_RETRIES ; i++)
     {
         if (!myDFPlayer.begin(Serial1, /*isACK = */true, /*doReset = */true))
         {  
@@ -100,7 +94,6 @@ void OutputController::update(BlitzGameEngine& game)
         {
             case GameState::ENTER_ID:
             showEnterPlayerIdUI();
-            
             break;
 
             case GameState::READY:
@@ -119,6 +112,7 @@ void OutputController::update(BlitzGameEngine& game)
             case GameState::GAME_OVER:
             showGameOverUI(game);
             clearAllLEDs();
+            break;
 
         }
     }
@@ -224,54 +218,57 @@ void OutputController::showGameOverUI(BlitzGameEngine& game)
         case GameEndReason::NONE:
             Serial.println("Abnormal gameOver");
             break;
-
-    }    
-    
+    }
 }
+
 void OutputController::showEnteredIdValue(BlitzGameEngine& game)
 {
     lcd.setCursor(10,0);
     lcd.print(game.getEnteredIdValue());    
 }
+
 void OutputController::updatePlayingUI(BlitzGameEngine& game)
 {
-    lcd.setCursor(6,0);
-    lcd.print("    ");
-    lcd.setCursor(6,0);
-    lcd.print(game.getTimeRemaining());
+    char outputCharBuffer[6];
 
+    //TIME
+    snprintf(outputCharBuffer, sizeof(outputCharBuffer), "%4d", game.getTimeRemaining());
+    lcd.setCursor(6,0);
+    lcd.print(outputCharBuffer);
+
+    //MISSSED
+    snprintf(outputCharBuffer, sizeof(outputCharBuffer), "%1d", game.getMissedValue());
     lcd.setCursor(15,0);
-    lcd.print(game.getMissedValue());
-    lcd.setCursor(7,1);
-    lcd.print("      ");
-    lcd.setCursor(6,1);
-    lcd.print(game.getGameScore());
+    lcd.print(outputCharBuffer);
 
+    //SCORE
+    snprintf(outputCharBuffer, sizeof(outputCharBuffer), "%4d", game.getGameScore());
+    lcd.setCursor(7,1);
+    lcd.print(outputCharBuffer);
 }
 
 void OutputController::setStripColor(Pad pad, CRGB color)
 {
     switch (pad) {
         case Pad::FACE:
-        fill_solid(FACE_L, NUM_LEDS_PER_STRIP, color);
+        fill_solid(FaceLED, NUM_LEDS_PER_STRIP, color);
         break;
 
         case Pad::TORSO:
-        fill_solid(TORSO_L, NUM_LEDS_PER_STRIP, color);
+        fill_solid(TorsoLED, NUM_LEDS_PER_STRIP, color);
         break;
 
         case Pad::LEFT:
-        fill_solid(LEFT_L, NUM_LEDS_PER_STRIP, color);
+        fill_solid(LeftLED, NUM_LEDS_PER_STRIP, color);
         break;
 
         case Pad::RIGHT:
-        fill_solid(RIGHT_L, NUM_LEDS_PER_STRIP, color);
+        fill_solid(RightLED, NUM_LEDS_PER_STRIP, color);
         break;
 
         case Pad::NONE:
         return;
     }
-    FastLED.show();
 }
 
 void OutputController::updateLEDs(BlitzGameEngine& game)
@@ -285,6 +282,7 @@ void OutputController::updateLEDs(BlitzGameEngine& game)
         }
         setStripColor(targetPad,CRGB::Blue);
         m_lastTargetPad = targetPad;
+        FastLED.show();
     }
 }
 void OutputController::clearAllLEDs()
@@ -293,14 +291,32 @@ void OutputController::clearAllLEDs()
     {
         setStripColor(pad,CRGB::Black);
     }
+    FastLED.show();
+}
+
+bool OutputController::isHighPrioritySound(SoundEvent sound)
+{
+    return (sound == SoundEvent::GAME_OVER_FAIL ||
+            sound == SoundEvent::GAME_OVER_HIGH ||
+            sound ==SoundEvent::GAME_OVER_LOW ||
+            sound == SoundEvent::MISS_HEAVY);
 }
 
 void OutputController::playSound(SoundEvent sound)
 {
     if(m_soundPlaying)
     {
-        return;
+        if(!isHighPrioritySound(sound))
+        {
+            return;
+        }
+        else
+        {
+            myDFPlayer.stop();
+            delay(50);      // needed for dfPlayer performance
+        }
     }
+
     switch(sound)
     {
         case SoundEvent::ENTER_CODE:
@@ -367,8 +383,8 @@ void OutputController::playSound(SoundEvent sound)
 
 void OutputController::updateSoundPlay()
 {
-    if(m_soundPlaying && (millis() - m_lastSoundStartTime) > m_soundDuration)
+    if(m_soundPlaying && ((millis() - m_lastSoundStartTime) > m_soundDuration))
     {
-        m_soundPlaying = 0;
+        m_soundPlaying = false;
     }
 }

@@ -2,4 +2,4 @@
 .vscode/
 .DS_Store
 *.code-workspace
-./include/BlitzConfig.h
+include/BlitzConfig.h

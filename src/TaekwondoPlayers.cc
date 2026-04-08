@@ -1,21 +1,24 @@
 #include "TaekwondoPlayers.h"
 
-String TaekwondoPlayerService::getPlayerName(const String& playerId)
-{
-    auto it = playerIdMap.find(playerId);
-    if(it != playerIdMap.end())
-    {
-        return it->second;
-    }
-    return "";
-}
 
-bool TaekwondoPlayerService::checkIfIdExists(const String& playerId)
+const Player TaekwondoPlayerService::playersList[]  = {
+    // MAX 10 Characters for name
+    {"001","Vivek"},
+    {"002", "Wilma"},
+    {"003", "Niklas"}
+};
+
+bool TaekwondoPlayerService::getPlayerName(const char* playerId, char* outputPlayerName)
 {
-    auto it = playerIdMap.find(playerId);
-    if(it == playerIdMap.end())
+    for(const auto& player : playersList)
     {
-        return true;
+        if(strcmp(player.id, playerId)  == 0)
+        {
+            strncpy(outputPlayerName, player.name, MAX_NAME_LEN);
+            outputPlayerName[MAX_NAME_LEN - 1];
+            return true;
+        }
     }
+    outputPlayerName[0] = '\0' ;
     return false;
 }

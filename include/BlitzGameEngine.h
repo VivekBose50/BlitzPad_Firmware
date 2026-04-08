@@ -47,8 +47,9 @@ class BlitzGameEngine
     GameState m_state{GameState::ENTER_ID};
     GameEndReason m_endReason{GameEndReason::NONE};
     SoundEvent m_soundEvent{SoundEvent::NONE};
-    String m_playerIdValue = "";
-    String m_playerName = "";
+    char m_playerId[4];
+    int m_playerIdLength = 0;
+    char m_playerName[10];
     TaekwondoPlayerService m_tkdPlayerService;
     unsigned long m_countdownStartTime{};
     unsigned long m_gameStartTime{};
@@ -63,18 +64,19 @@ class BlitzGameEngine
     void handleReady(InputHandler& input);
     void handlePlaying(InputHandler& input);
     void handleGameOver(InputHandler& input);
-    bool isIdComplete();
+    void setGameState(GameState newState);
+    String toString(GameState state);
     SoundEvent mapCountdownValueToSoundEvent(int countdownValue);
 
     public:
     GameState getGameState();
     GameEndReason getGameEndReason();
-    String getPlayerName();
+    const char* getPlayerName();
     int getGameScore();
     int getMissedValue();
     int getTimeRemaining();
     int getCountDownValue();
-    String getEnteredIdValue();
+    const char* getEnteredIdValue();
     Pad getTargetPad();
     SoundEvent consumeSoundEvent();
     void resetGame();

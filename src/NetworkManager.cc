@@ -44,14 +44,14 @@ void NetworkManager::update()
     m_isWifiConnected = (WiFi.status() == WL_CONNECTED);
 }
 
-void NetworkManager::syncLeaderboard(const String& name, int score)
+void NetworkManager::syncLeaderboard(const char* name, int score)
 {
     FirebaseJson newScore;
     newScore.set("name", name);
     newScore.set("score", score);
     m_scoreArray.add(newScore);
 
-    if(!m_isWifiConnected == !Firebase.ready())
+    if(!m_isWifiConnected || !Firebase.ready())
     {
         Serial.println("Offline - Score stored locally");
         return;
@@ -111,8 +111,11 @@ void NetworkManager::sortAndTrimScoreData(FirebaseJsonArray& scoreData)
         sorted = true;
         for (size_t i = 0; i < scoreCount - 1; i++)
         {
-            scoreData.get(firstJD,"[" + String(i) + "]/score");
-            scoreData.get(nextJD,"[" + String(i+1) + "]/score");
+            char jsonPath[20];
+            snprintf(jsonPath,sizeof(jsonPath), "[%d]/score", i);
+            scoreData.get(firstJD, jsonPath);
+            snprintf(jsonPath,sizeof(jsonPath), "[%d]/score", i + 1);
+            scoreData.get(nextJD,jsonPath);
             // Serial.printf("\n-----first %d  second %d----",firstJD.to<int>(),nextJD.to<int>());
             if (firstJD.to<int>() < nextJD.to<int>())
             {

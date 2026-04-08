@@ -4,6 +4,7 @@
 
 
 //GAME CONFIG PARAMS
+const int HIGH_SCORE_THRESHOLD = 50;
 const int NUM_OF_PADS = 4;
 const int NUM_OF_LED_STRIPS = 4;
 const int NUM_LEDS_PER_STRIP = 60;
@@ -12,6 +13,10 @@ const int GAME_DURATION = 2*60*1000;  // Set to 2 minutes.
 const int MAX_MISSES = 3;
 const int PAD_STRIKE_DEBOUNCE_MS = 100;
 const int PAD_THRESHOLD[NUM_OF_PADS] = {2000,2000,2000,2000};
+const int MIN_ID = 100;
+const int MAX_ID = 1000;
+const int MAX_SET_ID_ATTEMPTS = 20;
+const int MAX_DFPLAYER_RETRIES = 5;
 
 //I2C Pins for LCD Display
 const byte SDA_P = 13;

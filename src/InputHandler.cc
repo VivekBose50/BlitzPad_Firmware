@@ -10,7 +10,7 @@ void InputHandler::init()
 {
     for(const byte pad : padPins)
     {
-        pinMode(pad, INPUT);
+        pinMode(pad, INPUT_PULLUP);
     }
     
 }
@@ -18,6 +18,7 @@ void InputHandler::init()
 void InputHandler::update()
 {
     //Keypad logic
+    m_lastKey = '\0';
     char functionKey = functionKeypad.getKey();
     if(functionKey)
     {
@@ -41,7 +42,7 @@ void InputHandler::update()
         bool isPressed = (padValue < PAD_THRESHOLD[i]);
 
         //detect hit event
-        if(isPressed && !padPressed[i] && (millis() - m_lastHitTime[i] > PAD_STRIKE_DEBOUNCE_MS))
+        if(isPressed && !padPressed[i] && ((millis() - m_lastHitTime[i]) > PAD_STRIKE_DEBOUNCE_MS))
         {
             padTriggered[i] = true;
             m_lastHitTime[i] = millis();
@@ -77,7 +78,7 @@ bool InputHandler::isPadHit(Pad padId)
 
 char InputHandler::getPlayerIdDigit()
 {
-    if(m_lastKey >= 0 && m_lastKey <= 9)
+    if(m_lastKey >= '0' && m_lastKey <= '9')
     {
         return m_lastKey;
     }

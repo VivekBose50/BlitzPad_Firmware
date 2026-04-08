@@ -1,18 +1,21 @@
 #pragma once
 
-#include <map>
 #include <Arduino.h>
+#include "BlitzConfig.h"
+
+struct Player
+{
+    char id[4];
+    char name[MAX_NAME_LEN];
+};
+
+
 
 class TaekwondoPlayerService 
 {
-    public:
-        String getPlayerName(const String& playerId);
-        bool checkIfIdExists(const String& playerId);
+public:
+    bool getPlayerName(const char* playerId, char* outputPlayerName);
 
-    private:
-        std::map<String, String> playerIdMap{
-            {"001","Vivek"},
-            {"002", "Wilma"},
-            {"003", "Niklas"}
-        };
+private:
+    static const Player playersList[];
 };
