@@ -6,10 +6,13 @@
 void NetworkManager::init()
 {
     //WiFi Connection
+    WiFi.disconnect(true);
+    delay(100);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    m_lastWifiConnectionAttemptTime = millis();
     Serial.print("Connecting to Wi-Fi---");
     int wifiConnectAttempts = 0;
-    while (WiFi.status() != WL_CONNECTED && wifiConnectAttempts < 10){
+    while (WiFi.status() != WL_CONNECTED && wifiConnectAttempts < 5){
     Serial.print(".");
     // Serial.print(wifiConnectAttempts);
     delay(1000);
@@ -40,6 +43,17 @@ void NetworkManager::init()
 void NetworkManager::update()
 {
     m_isWifiConnected = (WiFi.status() == WL_CONNECTED);
+    if(!m_isWifiConnected)
+    {
+        if(((millis() - m_lastWifiConnectionAttemptTime) > WIFI_RETRY_INTERVAL))    //Retry every 5 seconds
+        {
+            LOG_INFO(TAG, "WiFi Reconnect attempt... ");
+            WiFi.reconnect();
+            m_lastWifiConnectionAttemptTime = millis();
+        }
+        m_firebaseInitialized = false;
+    } 
+
     if(m_isWifiConnected && !m_firebaseInitialized)
     {
         Firebase.begin(&m_config, &m_auth); 

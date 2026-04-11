@@ -12,6 +12,7 @@ class NetworkManager
 {
 private:
     bool m_isWifiConnected = false;
+    unsigned long m_lastWifiConnectionAttemptTime{};
     bool m_firebaseInitialized = false;
     FirebaseData m_firebaseData;
     FirebaseJsonArray m_scoreArray; 
