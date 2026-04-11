@@ -3,7 +3,8 @@
 
 #include <Arduino.h>
 #include <FirebaseESP32.h>
-#include <WiFi.h>      
+#include <WiFi.h>
+#include <vector>
 
 #include "BlitzConfig.h"
 
@@ -11,6 +12,7 @@ class NetworkManager
 {
 private:
     bool m_isWifiConnected = false;
+    bool m_firebaseInitialized = false;
     FirebaseData m_firebaseData;
     FirebaseJsonArray m_scoreArray; 
     FirebaseAuth m_auth;

@@ -2,8 +2,8 @@
 
 #include <Arduino.h>
 #include <Keypad.h>
-#include "BlitzConfig.h"
 
+#include "BlitzConfig.h"
 
 enum class Pad
 {

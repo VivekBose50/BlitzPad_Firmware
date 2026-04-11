@@ -2,10 +2,10 @@
 
 
 const Player TaekwondoPlayerService::playersList[]  = {
-    // MAX 10 Characters for name
-    {"001","Vivek"},
-    {"002", "Wilma"},
-    {"003", "Niklas"}
+    // MAX 10 Characters for name & no 0's in the ID
+    {"111","Vivek"},
+    {"112", "Wilma"},
+    {"113", "Niklas"}
 };
 
 bool TaekwondoPlayerService::getPlayerName(const char* playerId, char* outputPlayerName)

@@ -1,5 +1,8 @@
-#include <InputHandler.h>
-#include <Arduino.h>
+#define TAG "INPUT_HANDLER"
+
+#include "Logger.h"
+#include "InputHandler.h"
+
 
 
 InputHandler::InputHandler() : numberKeypad( makeKeymap(nKeys), nRowPins, nColPins, 3, 3 ), functionKeypad( makeKeymap(fKeys), fRowPins, fColPins, 3, 1 )

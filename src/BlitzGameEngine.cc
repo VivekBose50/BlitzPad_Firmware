@@ -1,5 +1,7 @@
+#define TAG "BLITZ_ENGINE"
+
 #include "BlitzGameEngine.h"
-#include "TaekwondoPlayers.h"
+#include "Logger.h"
 
 void BlitzGameEngine::update(InputHandler& input)
 {
@@ -69,7 +71,7 @@ void BlitzGameEngine::handleId(InputHandler& input)
         bool newPlayerIdAssigned = false;
         do
         {
-            int id = random(MIN_ID,MAX_ID);                     // Assigned values will be between 100 and 1000 so it wont clash with the taekwondoPlayers list.
+            int id = random(MIN_ID,MAX_ID);                     // Assigned values will be between 200 and 1000 so it wont clash with the taekwondoPlayers list.
             snprintf(m_playerId,sizeof(m_playerId), "%03d", id);
             attempts++;
             if(!m_tkdPlayerService.getPlayerName(m_playerId, m_playerName))
@@ -80,13 +82,12 @@ void BlitzGameEngine::handleId(InputHandler& input)
         } while (attempts < MAX_SET_ID_ATTEMPTS);   // Allowing duplication after these many tries
         if(!newPlayerIdAssigned)
         {
-            Serial.println("Assigned player id already exists");
+           LOG_INFO(TAG, "Assigned player id already exists");
         }
         //Player name will be overwritten even if code is same
         snprintf(m_playerName, sizeof(m_playerName), "TKD%s", m_playerId);
 
-        Serial.println("READY...");
-        m_state = GameState::READY;
+        setGameState(GameState::READY);
     }
     else
     {
@@ -103,7 +104,7 @@ void BlitzGameEngine::handleId(InputHandler& input)
             }
             else if(enteredPlayerIdValue != '\0')
             {
-                Serial.println("invalid digit input");
+                LOG_INFO(TAG, "invalid digit input");
             }
         }
         
@@ -114,8 +115,7 @@ void BlitzGameEngine::handleId(InputHandler& input)
             {
                 snprintf(m_playerName, sizeof(m_playerName), "TKD%s", m_playerId);
             }
-            Serial.println("READY...");
-            m_state = GameState::READY;
+            setGameState(GameState::READY);
         }
     } 
 }
@@ -129,8 +129,7 @@ void BlitzGameEngine::handleReady(InputHandler& input)
 {
     if(input.isConfirmPressed())
     {
-        Serial.println("COUNTDOWN...");
-        m_state = GameState::COUNTDOWN;
+        setGameState(GameState::COUNTDOWN);
         m_countdownStartTime = millis();
     }
 }
@@ -143,8 +142,7 @@ void BlitzGameEngine::handleCountdown()
         //Display handling
         if(countdownValue < 0)
         {
-            Serial.println("PLAYING...");
-            m_state = GameState::PLAYING;
+            setGameState(GameState::PLAYING);
             m_gameStartTime = millis();
             m_score = 0;
             m_missed = 0;
@@ -164,7 +162,7 @@ void BlitzGameEngine::handleCountdown()
 
 int BlitzGameEngine::getCountDownValue()
 {
-    unsigned long timeSinceCountdownStart = (millis() - m_countdownStartTime) / 1000;
+    unsigned long timeSinceCountdownStart = (millis() - m_countdownStartTime) / (DF_PLAYER_LATENCY + 1000);
     return (3 - timeSinceCountdownStart);
 }
 
@@ -179,16 +177,22 @@ void BlitzGameEngine::handlePlaying(InputHandler& input)
 {
     if(getTimeRemaining() == 0)
     {
-        Serial.println("GAME_OVER...");
-        m_state = GameState::GAME_OVER;
+        setGameState(GameState::GAME_OVER);
         m_scoreUploadNeeded = true;
         if(m_score > HIGH_SCORE_THRESHOLD)
         {
             m_endReason = GameEndReason::TIME_UP_HIGH_SCORE;
+            m_soundEvent = SoundEvent::GAME_OVER_HIGH;
+        }
+        else if(m_score < LOW_SCORE_THRESHOLD)
+        {
+            m_endReason = GameEndReason::TIME_UP_LOW_SCORE;
+            m_soundEvent = SoundEvent::GAME_OVER_FAIL;
         }
         else
         {
-            m_endReason = GameEndReason::TIME_UP_LOW_SCORE;
+            m_endReason = GameEndReason::TIME_UP_AVG_SCORE;
+            m_soundEvent = SoundEvent::GAME_OVER_AVG;
         }
         
     }
@@ -210,13 +214,13 @@ void BlitzGameEngine::handlePlaying(InputHandler& input)
                     m_missed++;
                     if(m_missed < MAX_MISSES)
                     {
-                        m_soundEvent = SoundEvent::MISS_LIGHT;
+                        m_soundEvent = SoundEvent::MISSED;
                     }
                     if(m_missed >= MAX_MISSES)
                     {
-                        m_state = GameState::GAME_OVER;
+                        setGameState(GameState::GAME_OVER);
                         m_endReason = GameEndReason::MISSED;
-                        m_soundEvent = SoundEvent::MISS_HEAVY;
+                        m_soundEvent = SoundEvent::GAME_OVER_FAIL;
                         m_scoreUploadNeeded = true;
                         return;
                     }
@@ -254,6 +258,7 @@ int BlitzGameEngine::getGameScore()
 
 GameEndReason BlitzGameEngine::getGameEndReason()
 {
+    LOG_INFO(TAG, "GameEndReason = %s", gameEndReasonToString(m_endReason));
     return m_endReason;
 }
 
@@ -304,11 +309,11 @@ void BlitzGameEngine::setGameState(GameState newState)
     if(m_state != newState)
     {
         m_state = newState;
-        Serial.printf(" set new state to %s \n", toString(newState).c_str());
+        LOG_INFO(TAG, " set new state to %s", gameStateToString(newState).c_str());
     }
 }
 
-String BlitzGameEngine::toString(GameState state)
+String BlitzGameEngine::gameStateToString(GameState state)
 {
     String ret{};
     switch(state)
@@ -331,6 +336,86 @@ String BlitzGameEngine::toString(GameState state)
         
         case GameState::GAME_OVER:
         ret = "GAME_OVER";
+        break;
+        
+        case GameState::NONE:
+        ret = "NONE";
+        break;
+    }
+    return ret;
+}
+
+String BlitzGameEngine::soundEventToString(SoundEvent sound)
+{
+    String ret{};
+    switch(sound)
+    {
+        case SoundEvent::ENTER_CODE:
+        ret = "ENTER_CODE";
+        break;
+
+        case SoundEvent::READY:
+        ret = "READY";
+        break;
+        
+        case SoundEvent::COUNTDOWN_3:
+        ret = "COUNTDOWN_3";
+        break;
+        
+        case SoundEvent::COUNTDOWN_2:
+        ret = "COUNTDOWN_2";
+        break;
+        
+        case SoundEvent::COUNTDOWN_1:
+        ret = "COUNTDOWN_1";
+        break;
+        
+        case SoundEvent::COUNTDOWN_GO:
+        ret = "COUNTDOWN_GO";
+        break;
+        
+        case SoundEvent::MISSED:
+        ret = "MISSED";
+        break;
+        
+        case SoundEvent::GAME_OVER_HIGH:
+        ret = "GAME_OVER_HIGH";
+        break;
+        
+        case SoundEvent::GAME_OVER_FAIL:
+        ret = "GAME_OVER_FAIL";
+        break;
+
+        case SoundEvent::NONE:
+        ret = "NONE";
+        break;
+    }
+    return ret;
+}
+
+String BlitzGameEngine::gameEndReasonToString(GameEndReason reason)
+{
+    String ret{};
+    switch(reason)
+    {
+        case GameEndReason::MISSED:
+        ret = "MISSED";
+        break;
+
+        case GameEndReason::TIME_UP_AVG_SCORE:
+        ret = "TIME_UP_AVG_SCORE";
+        break;
+        
+        case GameEndReason::TIME_UP_HIGH_SCORE:
+        ret = "TIME_UP_HIGH_SCORE";
+        break;
+        
+        case GameEndReason::TIME_UP_LOW_SCORE:
+        ret = "TIME_UP_LOW_SCORE";
+        break;
+        
+        case GameEndReason::NONE:
+        ret = "NONE";
         break;
     }
     return ret;

@@ -1,11 +1,13 @@
 #pragma once
 
 #include "BlitzGameEngine.h"
+#include "BlitzConfig.h"
 
 #include <Arduino.h>
 #include <LiquidCrystal_I2C.h>
 #include <FastLED.h>
 #include <DFRobotDFPlayerMini.h>
+
 
 class OutputController
 {

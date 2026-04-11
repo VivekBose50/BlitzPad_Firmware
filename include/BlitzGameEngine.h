@@ -20,6 +20,7 @@ enum class GameEndReason
 {
     NONE,
     TIME_UP_LOW_SCORE,
+    TIME_UP_AVG_SCORE,
     TIME_UP_HIGH_SCORE,
     MISSED,
 };
@@ -33,9 +34,8 @@ enum class SoundEvent
     COUNTDOWN_2,
     COUNTDOWN_1,
     COUNTDOWN_GO,
-    MISS_LIGHT,
-    MISS_HEAVY,
-    GAME_OVER_LOW,
+    MISSED,
+    GAME_OVER_AVG,
     GAME_OVER_HIGH,
     GAME_OVER_FAIL,
 };
@@ -65,7 +65,6 @@ class BlitzGameEngine
     void handlePlaying(InputHandler& input);
     void handleGameOver(InputHandler& input);
     void setGameState(GameState newState);
-    String toString(GameState state);
     SoundEvent mapCountdownValueToSoundEvent(int countdownValue);
 
     public:
@@ -78,6 +77,9 @@ class BlitzGameEngine
     int getCountDownValue();
     const char* getEnteredIdValue();
     Pad getTargetPad();
+    String gameStateToString(GameState state);
+    String soundEventToString(SoundEvent sound);
+    String gameEndReasonToString(GameEndReason reason);
     SoundEvent consumeSoundEvent();
     void resetGame();
     void update(InputHandler& input);

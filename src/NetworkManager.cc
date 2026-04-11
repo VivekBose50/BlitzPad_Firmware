@@ -1,6 +1,6 @@
+#define TAG "NETWORK_MANAGER"
 
-#include <vector>
-
+#include "Logger.h"
 #include "NetworkManager.h"
 
 void NetworkManager::init()
@@ -19,29 +19,33 @@ void NetworkManager::init()
     m_isWifiConnected = (WiFi.status() == WL_CONNECTED);
     if(m_isWifiConnected)
     {
-    Serial.println("WiFi Connected!");
+        LOG_INFO(TAG, "WiFi Connected!");
+        m_config.api_key = API_KEY;
+        m_config.database_url = DATABASE_URL;
+
+        m_auth.user.email = USER_EMAIL;
+        m_auth.user.password = USER_PASSWORD;
+        
+        Firebase.begin(&m_config, &m_auth); 
+        Firebase.reconnectNetwork(true);
+        m_firebaseInitialized = true;
     }
     else
     {
-    Serial.println("WiFi Connection FAILED!");
+    LOG_ERROR(TAG, "WiFi Connection FAILED!");
     }
-
-    //Firebase needs to be initialised to work when wifi connects later
-    m_config.api_key = API_KEY;
-    m_config.database_url = DATABASE_URL;
-
-    m_auth.user.email = USER_EMAIL;
-    m_auth.user.password = USER_PASSWORD;
-    
-    Firebase.begin(&m_config, &m_auth); 
-    Firebase.reconnectWiFi(true);
-
 }
 
 
 void NetworkManager::update()
 {
     m_isWifiConnected = (WiFi.status() == WL_CONNECTED);
+    if(m_isWifiConnected && !m_firebaseInitialized)
+    {
+        Firebase.begin(&m_config, &m_auth); 
+        Firebase.reconnectWiFi(true);
+        m_firebaseInitialized = true;
+    }
 }
 
 void NetworkManager::syncLeaderboard(const char* name, int score)
@@ -53,7 +57,7 @@ void NetworkManager::syncLeaderboard(const char* name, int score)
 
     if(!m_isWifiConnected || !Firebase.ready())
     {
-        Serial.println("Offline - Score stored locally");
+        LOG_INFO(TAG, "Offline - Score stored locally");
         return;
     }
 
@@ -66,7 +70,7 @@ void NetworkManager::syncLeaderboard(const char* name, int score)
     }
     else
     {
-        Serial.println("New Leaderboard created");
+        LOG_INFO(TAG, "New Leaderboard created");
     }
 
     // Append locally saved data to leaderboard
@@ -88,7 +92,7 @@ void NetworkManager::syncLeaderboard(const char* name, int score)
     if( Firebase.set(m_firebaseData, F("/BlitzPad/"), leaderboard) )
     {
         m_scoreArray.clear();
-        Serial.printf("Score data is set ... %s\n", "ok");
+        LOG_INFO(TAG, "Score data is set ...");
     }
     else
     {
@@ -98,14 +102,14 @@ void NetworkManager::syncLeaderboard(const char* name, int score)
 
 void NetworkManager::sortAndTrimScoreData(FirebaseJsonArray& scoreData)
 {
-    Serial.println("\n----scoreData to sort-----");
+    LOG_INFO(TAG, "\n----scoreData to sort-----");
     scoreData.toString(Serial, true);
-    Serial.println("\n----------------------");
+    LOG_INFO(TAG, "\n----------------------");
     FirebaseJsonData firstJD,nextJD;
     FirebaseJson firstJ;
     bool sorted = false;
     size_t scoreCount = scoreData.size();
-    // Serial.println(scoreCount);
+    // LOG_INFO(scoreCount);
     do 
     {
         sorted = true;
@@ -119,7 +123,7 @@ void NetworkManager::sortAndTrimScoreData(FirebaseJsonArray& scoreData)
             // Serial.printf("\n-----first %d  second %d----",firstJD.to<int>(),nextJD.to<int>());
             if (firstJD.to<int>() < nextJD.to<int>())
             {
-                Serial.println("\n----sorting-----");
+                LOG_INFO(TAG, "\n----sorting-----");
                 scoreData.get(firstJD, i);
                 scoreData.get(nextJD, i+1);
                 if(!firstJD.success || !nextJD.success)
@@ -138,9 +142,9 @@ void NetworkManager::sortAndTrimScoreData(FirebaseJsonArray& scoreData)
     // scoreData.toString(Serial, true);
     } while (!sorted);
 
-    Serial.println("\n----sorted scoreData-----");
+    LOG_INFO(TAG, "\n----sorted scoreData-----");
     scoreData.toString(Serial, true);
-    Serial.println("\n---------------------");
+    LOG_INFO(TAG, "\n---------------------");
 
     while(scoreData.size() > 10)
     {
