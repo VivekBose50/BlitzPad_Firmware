@@ -117,6 +117,11 @@ void BlitzGameEngine::handleId(InputHandler& input)
             }
             setGameState(GameState::READY);
         }
+
+        if(input.isResetPressed())
+        {
+            resetGame();
+        }
     } 
 }
 
