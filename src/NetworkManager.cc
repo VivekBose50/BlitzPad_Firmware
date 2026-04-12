@@ -93,11 +93,68 @@ void NetworkManager::syncLeaderboard(const char* name, int score)
     {
         FirebaseJsonData data;
         m_scoreArray.get(data,i);
-        if(data.success)
+
+        if(!data.success)
         {
-            FirebaseJson entry;
-            entry.setJsonData(data.to<String>());
-            leaderboard.add(entry);
+            continue;
+        }
+
+        FirebaseJson newEntry;
+        newEntry.setJsonData(data.to<String>());
+        FirebaseJsonData nameData, scoreData;
+        newEntry.get(nameData, "name");
+        newEntry.get(scoreData, "score");
+
+        if(!scoreData.success || !nameData.success)
+        {
+            continue;
+        }
+
+        String newName = nameData.to<String>();
+        int newScore = scoreData.to<int>();
+
+        //check if score already exists in leaderboard
+        bool nameFound = false;
+        for(int j = 0; j < leaderboard.size(); j++)
+        {
+            FirebaseJsonData leaderboardJD;
+            leaderboard.get(leaderboardJD, j);
+
+            if(!leaderboardJD.success)
+            {
+                continue;
+            }
+            FirebaseJson leaderboardEntry;
+            leaderboardJD.getJSON(leaderboardEntry);
+
+            FirebaseJsonData leaderboardNameD, leaderboardScoreD;
+            leaderboardEntry.get(leaderboardNameD, "name");
+            leaderboardEntry.get(leaderboardScoreD, "score");
+
+            if(!leaderboardNameD.success || !leaderboardScoreD.success)
+            {
+                continue;
+            }
+
+            String leaderboardName = leaderboardNameD.to<String>();
+            int leaderboardScore = leaderboardScoreD.to<int>();
+
+            if(leaderboardName == newName)
+            {
+                nameFound = true;
+                //Replace existing score if new score is higher
+                if(newScore > leaderboardScore)
+                {
+                    leaderboardEntry.set("score", newScore);
+                    leaderboard.set(j, leaderboardEntry);
+                }
+                break;
+            }
+
+        }
+        if(!nameFound)
+        {
+            leaderboard.add(newEntry);
         }
     }
     //sort and trim the leaderboard
@@ -116,9 +173,9 @@ void NetworkManager::syncLeaderboard(const char* name, int score)
 
 void NetworkManager::sortAndTrimScoreData(FirebaseJsonArray& scoreData)
 {
-    LOG_INFO(TAG, "\n----scoreData to sort-----");
+    LOG_INFO(TAG, "---scoreData to sort-----");
     scoreData.toString(Serial, true);
-    LOG_INFO(TAG, "\n----------------------");
+    LOG_INFO(TAG, "----------------------");
     FirebaseJsonData firstJD,nextJD;
     FirebaseJson firstJ;
     bool sorted = false;
@@ -134,10 +191,10 @@ void NetworkManager::sortAndTrimScoreData(FirebaseJsonArray& scoreData)
             scoreData.get(firstJD, jsonPath);
             snprintf(jsonPath,sizeof(jsonPath), "[%d]/score", i + 1);
             scoreData.get(nextJD,jsonPath);
-            // Serial.printf("\n-----first %d  second %d----",firstJD.to<int>(),nextJD.to<int>());
+            // Serial.printf("-----first %d  second %d----",firstJD.to<int>(),nextJD.to<int>());
             if (firstJD.to<int>() < nextJD.to<int>())
             {
-                LOG_INFO(TAG, "\n----sorting-----");
+                LOG_INFO(TAG, "----sorting-----");
                 scoreData.get(firstJD, i);
                 scoreData.get(nextJD, i+1);
                 if(!firstJD.success || !nextJD.success)
@@ -156,9 +213,9 @@ void NetworkManager::sortAndTrimScoreData(FirebaseJsonArray& scoreData)
     // scoreData.toString(Serial, true);
     } while (!sorted);
 
-    LOG_INFO(TAG, "\n----sorted scoreData-----");
+    LOG_INFO(TAG, "n----sorted scoreData-----");
     scoreData.toString(Serial, true);
-    LOG_INFO(TAG, "\n---------------------");
+    LOG_INFO(TAG, "---------------------");
 
     while(scoreData.size() > 10)
     {

@@ -23,6 +23,7 @@ enum class GameEndReason
     TIME_UP_AVG_SCORE,
     TIME_UP_HIGH_SCORE,
     MISSED,
+    QUIT
 };
 
 enum class SoundEvent
@@ -38,6 +39,7 @@ enum class SoundEvent
     GAME_OVER_AVG,
     GAME_OVER_HIGH,
     GAME_OVER_FAIL,
+    QUIT
 };
 
 class BlitzGameEngine

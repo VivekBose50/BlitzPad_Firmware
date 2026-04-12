@@ -195,10 +195,20 @@ void OutputController::showGameOverUI(BlitzGameEngine &game)
         lcd.print("       ");
         break;
 
+    case GameEndReason::QUIT:
+        lcd.clear();
+        lcd.setCursor(0, 0);
+        lcd.print("  YOU EXITED!!  ");
+        lcd.setCursor(0, 1);
+        lcd.print("SCORE =");
+        lcd.print(score);
+        lcd.print("       ");
+        break;
+
     case GameEndReason::TIME_UP_AVG_SCORE:
         lcd.clear();
         lcd.setCursor(0, 0);
-        lcd.print("   GAME OVER!!  ");
+        lcd.print("  GOOD EFFORT!  ");
         lcd.setCursor(0, 1);
         lcd.print("SCORE =");
         lcd.print(score);
@@ -208,7 +218,7 @@ void OutputController::showGameOverUI(BlitzGameEngine &game)
     case GameEndReason::TIME_UP_LOW_SCORE:
         lcd.clear();
         lcd.setCursor(0, 0);
-        lcd.print("    GOOD TRY    ");
+        lcd.print("   TRY AGAIN!   ");
         lcd.setCursor(0, 1);
         lcd.print("SCORE =");
         lcd.print(score);
@@ -331,7 +341,7 @@ void OutputController::playSound(SoundEvent sound)
     switch (sound)
     {
     case SoundEvent::ENTER_CODE:
-        myDFPlayer.play(2);
+        myDFPlayer.play(4);
         m_soundDuration = 1000;
         break;
 
@@ -362,11 +372,11 @@ void OutputController::playSound(SoundEvent sound)
 
     case SoundEvent::MISSED:
         myDFPlayer.play(7); // oops
-        m_soundDuration = 1500;
+        m_soundDuration = 900;
         break;
 
     case SoundEvent::GAME_OVER_AVG:
-        myDFPlayer.play(11); // missed
+        myDFPlayer.play(11); // Congratilations
         m_soundDuration = 3000;
         break;
 
@@ -377,6 +387,11 @@ void OutputController::playSound(SoundEvent sound)
 
     case SoundEvent::GAME_OVER_FAIL:
         myDFPlayer.play(9);
+        m_soundDuration = 3000;
+        break;
+
+    case SoundEvent::QUIT:
+        myDFPlayer.play(8);
         m_soundDuration = 3000;
         break;
 

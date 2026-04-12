@@ -229,6 +229,13 @@ void BlitzGameEngine::handlePlaying(InputHandler& input)
                 
             }
         }
+
+        if(input.isResetPressed())
+        {
+            setGameState(GameState::GAME_OVER);
+            m_endReason = GameEndReason::QUIT;
+            m_soundEvent = SoundEvent::QUIT;
+        }
     }
 }
 
@@ -386,6 +393,10 @@ String BlitzGameEngine::soundEventToString(SoundEvent sound)
         ret = "GAME_OVER_FAIL";
         break;
 
+        case SoundEvent::QUIT:
+        ret = "QUIT";
+        break;
+
         case SoundEvent::NONE:
         ret = "NONE";
         break;
@@ -414,6 +425,10 @@ String BlitzGameEngine::gameEndReasonToString(GameEndReason reason)
         ret = "TIME_UP_LOW_SCORE";
         break;
         
+        case GameEndReason::QUIT:
+        ret = "QUIT";
+        break;
+        
         case GameEndReason::NONE:
         ret = "NONE";
         break;
@@ -432,9 +447,9 @@ void BlitzGameEngine::resetGame()
     m_gameStartTime = 0;
     m_soundEvent = SoundEvent::NONE;
     m_lastCountdownValue = -1;
-    strcpy(m_playerId, "") ;
+    strcpy(m_playerId, "   ") ;
     m_playerIdLength = 0;
-    strcpy(m_playerName, "") ;
+    strcpy(m_playerName, "         ") ;
     m_previousState = GameState::NONE;
     m_scoreUploadNeeded = false;
 }
